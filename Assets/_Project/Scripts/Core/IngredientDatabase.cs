@@ -79,6 +79,19 @@ namespace RecipeGen.Core
         //Return the ingredient with the given iD
         public Ingredient GetById(int id) => ingredients[indexById[id]];
 
+        //determine whether ingredient id exists in database, return it if true
+        public bool TryGetById(int id, out Ingredient ingredient)
+        {
+            if (indexById.TryGetValue(id, out int index))
+            {
+                ingredient = ingredients[index];
+                return true; 
+            }
+            
+            ingredient = null;
+            return false;
+        }
+
         //return the ingrdeient by key
         public bool TryGetByKey(string key, out Ingredient ingredient) => byKey.TryGetValue(key, out ingredient);
 
