@@ -22,7 +22,7 @@ public class IngredientBrowserRow : MonoBehaviour
         this.onAdd = onAdd;
 
         nameText.text = ingredient.Name;
-        categoryText.text = PantryScreen.PrettyCategory(ingredient.Category);
+        categoryText.text = PantryScreen.FormatCategoryName(ingredient.Category);
 
         // Already owned: show it, but stop it being added twice (report 5.4.2, quick add).
         addButton.interactable = !alreadyInPantry;
