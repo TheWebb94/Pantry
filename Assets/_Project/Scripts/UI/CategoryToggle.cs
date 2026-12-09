@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
  
-// One tickbox in the category filter. Lives on the CategoryToggle prefab.
+// One tickbox in the category filter that lives on the CategoryToggle prefab.
 public class CategoryToggle : MonoBehaviour
 {
     [SerializeField] private Toggle toggle;

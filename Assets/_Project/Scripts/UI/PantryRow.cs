@@ -5,14 +5,14 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// One row in the "my pantry" list: name, editable quantity, unit and a Remove button.
-// Lives on the PantryRow prefab.
+// One row in the "my pantry" list - name, editable quantity, unit and a remove button
 public class PantryRow : MonoBehaviour
 {
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_InputField quantityInput;
     [SerializeField] private TMP_Dropdown unitDropdown;
     [SerializeField] private Button removeButton;
+    [SerializeField] private TMP_Text categoryText;
 
     // Dropdown option i corresponds to Units[i]. Built from the enum so it stays correct if units are added.
     private static readonly Unit[] Units = (Unit[])Enum.GetValues(typeof(Unit));
@@ -23,9 +23,11 @@ public class PantryRow : MonoBehaviour
 
     private void Awake()
     {
-        unitDropdown.ClearOptions();
+        //reset unit options
+        unitDropdown.ClearOptions(); 
         unitDropdown.AddOptions(Units.Select(UnitLabel).ToList());
 
+        //listen to quantity entry - quantity value isnt actually used yet
         quantityInput.contentType = TMP_InputField.ContentType.DecimalNumber;
         quantityInput.onEndEdit.AddListener(_ => SubmitChange());
         unitDropdown.onValueChanged.AddListener(_ => SubmitChange());
@@ -39,16 +41,17 @@ public class PantryRow : MonoBehaviour
         this.onRemove = onRemove;
 
         nameText.text = item.Ingredient.Name;
-        // SetTextWithoutNotify / SetValueWithoutNotify fill in the values without firing the change events.
+        // setWithoutNotify fill in the values without firing the change events.
         quantityInput.SetTextWithoutNotify(item.Quantity.ToString("0.##"));
         unitDropdown.SetValueWithoutNotify(Array.IndexOf(Units, item.Unit));
+        categoryText.text = PantryScreen.FormatCategoryName(item.Ingredient.Category); //formats the category name to make cleaner - capitalising first letter
     }
 
     private void SubmitChange()
     {
         if (item == null) return;
 
-        // Invalid or zero input: put the old value back rather than storing nonsense.
+        // Invalid or zero input - put the old value back rather than storing invalid entry
         if (!float.TryParse(quantityInput.text, out float quantity) || quantity <= 0)
         {
             quantityInput.SetTextWithoutNotify(item.Quantity.ToString("0.##"));

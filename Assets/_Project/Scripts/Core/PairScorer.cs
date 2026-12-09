@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace RecipeGen.Core
 {
+    //pair scorer is used to determine the similarity between two ingredients - this uses the jaccard index per the research
     public class PairScorer
     {
         private readonly IngredientDatabase database;
@@ -14,16 +15,17 @@ namespace RecipeGen.Core
             this.database = database;
             int n = database.Count;
             scores = new float[n, n]; //here we create a matrix for all ingredients so every ingredient can be scored against eachother. 100 ingredients = 100x100 matrix
-
+            //precomputing the whole matrix on load works for 100x100, but has scalability concerns if we expand this to the full 1000+ ingredient list we have access to
+            
             for (int i = 0; i < n; i++)
             {
-                scores[i, i] = 1f; //when column and row number are same indicates the ingredients is scoring against itself = score set to 1 (self is removed from top-scorers when checking the best candidates)
+                scores[i, i] = 1f; //when column and row number are same indicates the ingredients is scoring against itself = score set to 1 (self is removed from top-scorers when checking the best candidates, to prevent matching with self)
 
                 for (int j = i + 1; j < n; j++)
                 {
                     float s = Jaccard(database.All[i], database.All[j]); //performs the scoring across all elements of the matrix
                     
-                    //where i = j, also j = i. ingredient pair mirror selves
+                    //where i = j, also j = i. ingredient matrix is mirrored
                     scores[i, j] = s;
                     scores[j, i] = s; 
                 }
@@ -32,17 +34,6 @@ namespace RecipeGen.Core
 
         public static float Jaccard(Ingredient a, Ingredient b)
         {
-        /*
-         * TODO: create test on Jaccard - assert Jaccard(i1, i2) = 1 when
-         * ingredient1 w compounds (0, 1, 2, 3, 4)
-         * ingredient2 w compounds (0, 1, 2, 3, 4)
-         *
-         * TODO: assert zero overlap set  Jaccard(i1, i2) = 0 when
-         * ingredient1 w compounds (1, 3 ,5 ,7, 9)
-         * ingredient2 w compounds (0, 2, 4, 6, 8)
-         *
-         * TODO: write full testing framework for pair scorer class
-        */ 
             
             int shared = CountShared(a, b); //overlap of compounds of both ingredients  ex (onion 58, garlic 21) shared = 16
             int union = a.Compounds.Count + b.Compounds.Count - shared; //              ex 58 + 21 - 16 = 63
@@ -52,13 +43,19 @@ namespace RecipeGen.Core
             {
                 return 0f;
             } 
-            return (float)shared / union;                           // shared/union ex 16 / 63 = 0.253... = Jaccard similarity score
+            return (float)shared / union;                           // shared/union ex 16 / 63 = 0.253.. = Jaccard similarity score
             
         }
 
         public static int CountShared(Ingredient a, Ingredient b)
         {
-            //create local variables to store ingredients - we only need to loop through the smaller set. 
+            /*
+             * create local variables to store ingredients
+             * we only need to loop through the smaller set
+             * if we have 10 ingredients in set x, and 30 ingredients in set y,
+             * by looping through the smaller set x we will find all shared compounds
+             * without needing to look at all compounds in y
+             */
             Ingredient smallerSet;
             Ingredient greaterSet;
 

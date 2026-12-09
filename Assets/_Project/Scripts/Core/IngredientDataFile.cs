@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace RecipeGen.Core
 {
-    
+    //structure of the ingredient file
     [Serializable]
     public class IngredientDataFile
     {
@@ -13,6 +13,7 @@ namespace RecipeGen.Core
         public CompoundRecord[] compounds;
     }
     
+    //ingredients in the json are stored with a mathcing structure - this maps them onto variables we can use
     [Serializable]
     public class IngredientRecord
     {
@@ -23,6 +24,7 @@ namespace RecipeGen.Core
         public int[] compoundIds;
     }
  
+    //as above
     [Serializable]
     public class CompoundRecord
     {

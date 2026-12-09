@@ -32,7 +32,7 @@ namespace RecipeGen.Core
     {
         
         private readonly Dictionary<int, PantryItem> items = new Dictionary<int, PantryItem>();
-        public event Action Changed;
+        public event Action Changed; //action we invoke whenever a change is made to the items we need to show
         public IReadOnlyCollection<PantryItem> Items => items.Values;
         public IEnumerable<Ingredient> Ingredients => items.Values.Select(i => i.Ingredient);
         public int Count => items.Count;
@@ -109,7 +109,7 @@ namespace RecipeGen.Core
                 {
                     bool valid = database.TryGetById(entry.ingredientID, out var ingredient) // checks the ingredient is still supported
                         && entry.quantity > 0 //check the quantity is valid
-                        && Enum.IsDefined(typeof(Unit), entry.unit) //checeks the saved unit can be stored against
+                        && Enum.IsDefined(typeof(Unit), entry.unit) //checks the saved unit can be stored against
                         && !items.ContainsKey(entry.ingredientID); //prevents adding duplicate entries
                     
                     if(!valid)
@@ -118,7 +118,7 @@ namespace RecipeGen.Core
                         continue;
                     }
                     
-                    items[ingredient.ID] = new PantryItem(ingredient, entry.quantity, (Unit)entry.unit); //now we have validated the data, create thee pantry item and add to inventory
+                    items[ingredient.ID] = new PantryItem(ingredient, entry.quantity, (Unit)entry.unit); //now we have validated the data, create the pantry item and add to inventory
                 }
             }
             

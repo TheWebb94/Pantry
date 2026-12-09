@@ -37,7 +37,6 @@ public class DataLoader : MonoBehaviour
         /*
          * logical test on a claim from research - section 4.2.1
          * 'a combination would be successful when volatiles are shared’. An example given was that chocolate and blue cheese would be a good match because they share 73 flavour compounds'
-         * 
          */
         if (Database.TryGetByKey("cocoa", out var cocoa) && Database.TryGetByKey("blue_cheese", out var blue))
         {

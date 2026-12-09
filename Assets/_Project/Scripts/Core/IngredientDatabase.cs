@@ -12,7 +12,7 @@ namespace RecipeGen.Core
         public IReadOnlyList<string> Categories { get; } //returns all categories
         public int Count => ingredients.Count; //retrns total count of ingredients
 
-        //ingredient and compounds stored here for the database of supported ingreds:compounds - indexByid and bykey are mapping contexts so we can search lists more efficiently
+        //ingredient and compounds stored here for the database of supported ingreds:compounds - indexByid and bykey are mapping contexts so we can search lists more efficiently using int int comparisons
         private readonly List<Ingredient> ingredients;
         private readonly Dictionary<int, int> indexById = new Dictionary<int, int>();
         private readonly Dictionary<string, Ingredient> byKey = new Dictionary<string, Ingredient>();
@@ -20,7 +20,7 @@ namespace RecipeGen.Core
 
         public IngredientDatabase(IEnumerable<Ingredient> items, IDictionary<int, string> compoundNames = null)
         {
-            //handles invalid evocation of emthod
+            //handles invalid invocation of mehod
             if (items == null)
             {
                 throw new ArgumentNullException(nameof(items));
@@ -54,22 +54,22 @@ namespace RecipeGen.Core
             Categories = ingredients.Select(x => x.Category).Distinct().OrderBy(c => c).ToList(); 
         }
 
-        // Builds the database from the contents of ingredients.json.
+        // Builds the database from the contents of ingredients.json. ingredient json derived from raw excel file (Ahn et al), curated down to ~99 ingredients
         public static IngredientDatabase FromJson(string json)
         {
             var file = JsonUtility.FromJson<IngredientDataFile>(json);
             
-            if (file?.ingredients == null || file.ingredients.Length == 0)
+            if (file?.ingredients == null || file.ingredients.Length == 0) //guards against invalid data
                 throw new FormatException("Ingredient JSON contains no ingredients.");
            
             //extract id, key, name, category, compounds from json
             var items = file.ingredients.Select(r => new Ingredient(r.id, r.key, r.name, r.category, r.compoundIds));
-            //converts compunds into dictionary with cID as keys and compounds as values
+            //converts compunds into dictionary with compoundID as keys and compounds as values
             var names = (file.compounds ?? Array.Empty<CompoundRecord>()).ToDictionary(c => c.id, c => c.name); 
             return new IngredientDatabase(items, names);
         }
 
-        // Returns the index pof the ingredient given
+        // Returns the index of the ingredient given
         public int IndexOf(Ingredient ingredient)
         {
             if (indexById.TryGetValue(ingredient.ID, out int index)) return index;
@@ -79,7 +79,7 @@ namespace RecipeGen.Core
         //Return the ingredient with the given iD
         public Ingredient GetById(int id) => ingredients[indexById[id]];
 
-        //determine whether ingredient id exists in database, return it if true
+        //determine whether ingredient id exists in database, return it if true. trying instead of returning the ingredient directly protects against ingredient changes in the future in a safe way
         public bool TryGetById(int id, out Ingredient ingredient)
         {
             if (indexById.TryGetValue(id, out int index))

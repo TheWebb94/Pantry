@@ -24,7 +24,7 @@ public class IngredientBrowserRow : MonoBehaviour
         nameText.text = ingredient.Name;
         categoryText.text = PantryScreen.FormatCategoryName(ingredient.Category);
 
-        // Already owned: show it, but stop it being added twice (report 5.4.2, quick add).
+        // already owned -  show it, but stop it being added twice per report 5.4.2 quick add
         addButton.interactable = !alreadyInPantry;
         addButtonLabel.text = alreadyInPantry ? "In pantry" : "Add";
     }

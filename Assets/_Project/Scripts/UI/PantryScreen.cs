@@ -8,24 +8,25 @@ using UnityEngine.UI;
 
 // The pantry management screen (report 3.1.5 and 5.4.2).
 // One shared filter (keyword + any number of categories) applies to both lists.
-// Left: every supported ingredient, with quick Add buttons.
-// Right: what the user has, with editable quantities and Remove buttons.
+// right: every supported ingredient, with quick Add buttons.
+// left: what the user has, with editable quantities and Remove buttons.
 public class PantryScreen : MonoBehaviour
 {
     [Header("Data")]
     [SerializeField] private DataLoader bootstrap;
     [SerializeField] private PantryManager pantryManager;
 
-    [Header("Browser (left)")]
+    [Header("Browser (right)")]
     [SerializeField] private TMP_InputField searchInput;
     [SerializeField] private Transform categoryToggleContainer;
     [SerializeField] private CategoryToggle categoryTogglePrefab;
     [SerializeField] private Button clearCategoriesButton;
+    [SerializeField] private Accordion categoryAccordion;
     [SerializeField] private Transform browserContent;
     [SerializeField] private IngredientBrowserRow browserRowPrefab;
     [SerializeField] private TMP_Text resultCountText;
 
-    [Header("Pantry (right)")]
+    [Header("Pantry (left)")]
     [SerializeField] private Transform pantryContent;
     [SerializeField] private PantryRow pantryRowPrefab;
     [SerializeField] private TMP_Text pantryTitleText;
@@ -35,10 +36,6 @@ public class PantryScreen : MonoBehaviour
     [SerializeField] private TMP_Text clearPantryLabel;
     [Tooltip("Seconds the button waits for the confirming second click")]
     [SerializeField] private float clearConfirmSeconds = 3f;
-    [Tooltip("Text colour while asking for confirmation")]
-    [SerializeField] private Color confirmTextColour = new Color(0.8f, 0.1f, 0.1f);
-    [Tooltip("Button background while asking for confirmation")]
-    [SerializeField] private Color confirmButtonColour = new Color(1f, 0.85f, 0.85f);
 
     [Header("Defaults")]
     [SerializeField] private float defaultQuantity = 1f;
@@ -49,8 +46,6 @@ public class PantryScreen : MonoBehaviour
     private readonly List<CategoryToggle> categoryToggles = new List<CategoryToggle>();
     private Coroutine clearConfirmRoutine;   // running while the Clear pantry button is waiting for confirmation
     private const string ClearPantryText = "Clear pantry";
-    private Color normalTextColour;      // remembered so the button can go back to how it was designed
-    private Color normalButtonColour;
     private Image clearPantryImage;
 
     private UserPantry Pantry => pantryManager.Pantry;
@@ -64,25 +59,24 @@ public class PantryScreen : MonoBehaviour
             return;
         }
 
-        BuildCategoryToggles();
+        //categories to filter per report section 5.1.2
+        BuildCategoryToggles(); //checks how many categories loaded and creates the ui elements
 
-        searchInput.onValueChanged.AddListener(_ => RefreshAll());
-        if (clearCategoriesButton != null) clearCategoriesButton.onClick.AddListener(ClearFilters);
+        searchInput.onValueChanged.AddListener(_ => RefreshAll()); //'listens' to the search bar in the filter panel
+        if (clearCategoriesButton != null) clearCategoriesButton.onClick.AddListener(ClearFilters); 
         if (clearPantryButton != null)
         {
             clearPantryButton.onClick.AddListener(OnClearPantryClicked);
             clearPantryImage = clearPantryButton.targetGraphic as Image;
-            if (clearPantryImage != null) normalButtonColour = clearPantryImage.color;
         }
-        if (clearPantryLabel != null) normalTextColour = clearPantryLabel.color;
-        Pantry.Changed += RefreshAll;
+        Pantry.Changed += RefreshAll; //assign a method that gets called whenver action is invoked
 
         RefreshAll();
     }
 
     private void OnDestroy()
     {
-        if (pantryManager != null) Pantry.Changed -= RefreshAll;
+        if (pantryManager != null) Pantry.Changed -= RefreshAll; //clear method assignment to action
     }
 
     private void RefreshAll()
@@ -91,8 +85,7 @@ public class PantryScreen : MonoBehaviour
         RefreshPantry();
     }
 
-    // ---------- Left: category filter ----------
-
+    //category filters
     private void BuildCategoryToggles()
     {
         ClearChildren(categoryToggleContainer);
@@ -104,6 +97,7 @@ public class PantryScreen : MonoBehaviour
         }
     }
 
+    //when ticking a category filter, call this - adds category to tracked list, and refrewshes the pantry and ingredient browser
     private void OnCategoryToggled(string category, bool isOn)
     {
         if (isOn) selectedCategories.Add(category);
@@ -123,12 +117,25 @@ public class PantryScreen : MonoBehaviour
         RefreshAll();
     }
 
-    // ---------- Shared filter ----------
+    // Header text on the collapsed category section, so active filters stay visible when it's closed.
+    private void UpdateCategorySummary()
+    {
+        if (categoryAccordion == null) return;
 
-    private bool IsFiltering => selectedCategories.Count > 0 || searchInput.text.Trim().Length > 0;
+        string summary;
+        if (selectedCategories.Count == 0) summary = "All";
+        else if (selectedCategories.Count <= 2)
+            summary = string.Join(", ", selectedCategories.OrderBy(c => c).Select(FormatCategoryName));
+        else summary = $"{selectedCategories.Count} selected";
 
-    // True if the ingredient passes both the category tickboxes and the search box.
-    // Used by both lists, so they always filter the same way.
+        categoryAccordion.SetSummary(summary);
+    }
+
+    //filter
+    private bool IsFiltering => selectedCategories.Count > 0 || searchInput.text.Trim().Length > 0; //if no categories are ticked or search input is emptry, flag 
+
+    // True if the ingredient passes both the category tickboxes and the search box
+    // Used by both lists, so they always filter the same way
     private bool MatchesFilters(Ingredient ingredient)
     {
         if (selectedCategories.Count > 0 && !selectedCategories.Contains(ingredient.Category))
@@ -139,27 +146,28 @@ public class PantryScreen : MonoBehaviour
                ingredient.Name.IndexOf(search, System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
-    // ---------- Left: ingredient browser ----------
-
+    //supported ingredient browser
     private void RefreshBrowser()
     {
-        ClearChildren(browserContent);
+        ClearChildren(browserContent); //clear list of current items
 
-        var matches = FilteredIngredients().ToList();
+        var matches = FilteredIngredients().ToList(); //read list of current filtered ingredients
         foreach (var ingredient in matches)
         {
-            var row = Instantiate(browserRowPrefab, browserContent);
+            var row = Instantiate(browserRowPrefab, browserContent); //generate the ui element
             row.Bind(ingredient, Pantry.Contains(ingredient), AddToPantry);
         }
 
+        UpdateCategorySummary(); //update the messaging for filter selection
+
         string count = matches.Count == 1 ? "1 ingredient" : $"{matches.Count} ingredients";
-        resultCountText.text = selectedCategories.Count == 0
+        resultCountText.text = selectedCategories.Count == 0 // update the result count text
             ? $"{count} (all categories)"
             : $"{count} in {string.Join(", ", selectedCategories.OrderBy(c => c).Select(FormatCategoryName))}";
     }
 
     private IEnumerable<Ingredient> FilteredIngredients() =>
-        Database.All.Where(MatchesFilters).OrderBy(i => i.Name);
+        Database.All.Where(MatchesFilters).OrderBy(i => i.Name); //store a list of all ingredients that match the current filter
 
     private void AddToPantry(Ingredient ingredient)
     {
@@ -167,15 +175,15 @@ public class PantryScreen : MonoBehaviour
             Pantry.AddIngredient(ingredient, defaultQuantity, defaultUnit);   // Changed fires, both lists refresh, and it saves
     }
 
-    // ---------- Right: the user's pantry ----------
-
+    //pantry browser  - this works mostly the same as the ingredient browser, but we check the pantry ingredients, instead of the supported ingredients
     private void RefreshPantry()
     {
         ClearChildren(pantryContent);
 
         var items = Pantry.Items
             .Where(i => MatchesFilters(i.Ingredient))
-            .OrderBy(i => i.Ingredient.Name, System.StringComparer.OrdinalIgnoreCase)
+            .OrderBy(i => i.Ingredient.Category)
+            .ThenBy(i => i.Ingredient.Name)
             .ToList();
 
         foreach (var item in items)
@@ -184,31 +192,28 @@ public class PantryScreen : MonoBehaviour
             row.Bind(item, (ing, qty, unit) => Pantry.SetAmount(ing, qty, unit), ing => Pantry.RemoveIngredient(ing));
         }
 
-        // "My pantry (12)" normally, "My pantry (3 of 12)" while a filter hides some items.
+        // if we have no filter show 'my pantry n', if we are filtering show 'my pantry n of t'
         pantryTitleText.text = IsFiltering
             ? $"My pantry ({items.Count} of {Pantry.Count})"
             : $"My pantry ({Pantry.Count})";
 
         // Nothing to clear when the pantry is empty. Any pending confirmation is cancelled on every refresh,
-        // so the count shown in "Remove all N items?" can never be out of date.
+        // so the count shown in "Remove all n items?" can never be out of date.
         ResetClearButton();
         if (clearPantryButton != null) clearPantryButton.interactable = Pantry.Count > 0;
 
-        // Two different empty states: nothing in the pantry, or nothing matching the filter.
+        // Two different empty states - nothing in the pantry, or nothing matching the filter.
         bool showMessage = items.Count == 0;
         emptyPantryMessage.SetActive(showMessage);
         if (showMessage && emptyPantryText != null)
         {
             emptyPantryText.text = Pantry.Count == 0
                 ? "Your pantry is empty. Add ingredients from the list on the left."
-                : "Nothing in your pantry matches these filters.";
+                : "No ingredients match these filters.";
         }
     }
 
-    // ---------- Clear pantry (two-click confirm) ----------
-
-    // First click asks for confirmation; a second click within a few seconds clears everything.
-    // Clearing can't be undone, so one stray click shouldn't be enough (Nielsen: error prevention).
+    // First click asks for confirmation - a second click within a few seconds clears everything. Clearing can't be undone, so one stray click shouldn't be enough 
     private void OnClearPantryClicked()
     {
         if (clearConfirmRoutine == null)
@@ -218,19 +223,19 @@ public class PantryScreen : MonoBehaviour
         }
 
         ResetClearButton();
-        Pantry.Clear();   // Changed fires: both lists refresh and the empty pantry is saved
+        Pantry.Clear();   // changed fires - both lists refresh and the empty pantry is saved
     }
 
     private IEnumerator WaitForClearConfirm()
     {
         clearPantryLabel.text = Pantry.Count == 1 ? "Remove 1 item?" : $"Remove all {Pantry.Count} items?";
-        SetClearButtonColours(confirmTextColour, confirmButtonColour);
+        SetClearButtonConfirming(true);
 
         yield return new WaitForSeconds(clearConfirmSeconds);
 
         clearConfirmRoutine = null;
         clearPantryLabel.text = ClearPantryText;
-        SetClearButtonColours(normalTextColour, normalButtonColour);
+        SetClearButtonConfirming(false);
     }
 
     private void ResetClearButton()
@@ -238,24 +243,38 @@ public class PantryScreen : MonoBehaviour
         if (clearConfirmRoutine != null) StopCoroutine(clearConfirmRoutine);
         clearConfirmRoutine = null;
         if (clearPantryLabel != null) clearPantryLabel.text = ClearPantryText;
-        SetClearButtonColours(normalTextColour, normalButtonColour);
+        SetClearButtonConfirming(false);
     }
 
-    private void SetClearButtonColours(Color text, Color background)
+    // Confirming - the current theme's danger colours. Not confirming: hand back to each ui element,
+    // so the button always returns to the right colour for whichever theme is active.
+    private void SetClearButtonConfirming(bool confirming)
     {
-        if (clearPantryLabel != null) clearPantryLabel.color = text;
-        if (clearPantryImage != null) clearPantryImage.color = background;
+        var theme = ThemeManager.Current;
+        if (confirming && theme != null)
+        {
+            if (clearPantryLabel != null) clearPantryLabel.color = theme.Get(ThemeRole.Danger);
+            if (clearPantryImage != null) clearPantryImage.color = theme.Get(ThemeRole.DangerBackground);
+            return;
+        }
+
+        RestoreThemeColour(clearPantryLabel);
+        RestoreThemeColour(clearPantryImage);
     }
 
-    // ---------- Helpers ----------
+    private static void RestoreThemeColour(Component target)
+    {
+        if (target != null && target.TryGetComponent(out ThemedUIElement themed)) themed.Apply();
+    }
 
+    
     private static void ClearChildren(Transform parent)
     {
         for (int i = parent.childCount - 1; i >= 0; i--)
             Destroy(parent.GetChild(i).gameObject);
     }
 
-    // "fish/seafood" -> "Fish/seafood"
+    // clean the category name by capitalising first letter 
     public static string FormatCategoryName(string category) =>
         string.IsNullOrEmpty(category) ? category : char.ToUpper(category[0]) + category.Substring(1);
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class PantryManager : MonoBehaviour
 {
-    private const string SaveKey = "pantry";
+    private const string SaveKey = "pantry"; //key to access information we are storing against the key for web buuild
 
     [SerializeField] private DataLoader dataLoader;
 
@@ -18,10 +18,10 @@ public class PantryManager : MonoBehaviour
         }
 
         Load();
-        Pantry.Changed += Save;   // subscribe after loading, so loading doesn't immediately re-save
+        Pantry.Changed += Save;   // assigns the save method to the pantry evoke action
     }
 
-    private void OnDestroy() => Pantry.Changed -= Save;
+    private void OnDestroy() => Pantry.Changed -= Save; //removes assignment to event
 
     private void Load()
     {
